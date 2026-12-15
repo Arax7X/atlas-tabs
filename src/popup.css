@@ -24,6 +24,7 @@ section { border-top: 1px solid #1d3045; padding-top: 12px; margin-top: 10px; }
 .section-title span { min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 11px; color: #91a2b5; background: #142438; font-size: 11px; }
 .tab-list, .workspace-list { display: grid; gap: 6px; }
 .tab, .workspace { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; min-height: 48px; border: 1px solid #203149; border-radius: 8px; padding: 7px 8px; background: #0f1d2d; }
+.workspace { grid-template-columns: 1fr auto auto; }
 .tab[role="button"], .workspace { cursor: pointer; }
 .tab img { width: 18px; height: 18px; }
 .tab-copy, .workspace-copy { min-width: 0; }

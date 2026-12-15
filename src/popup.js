@@ -65,15 +65,16 @@ async function renderWorkspaces() {
         <strong>${escapeHtml(workspace.name)}</strong>
         <span>${workspace.tabs.length} saved tab(s)</span>
       </div>
-      <div></div>
+      <button class="delete-workspace" title="Delete workspace" aria-label="Delete workspace">×</button>
       <button title="Restore workspace" aria-label="Restore workspace">Open</button>
     `;
-    item.querySelector("button").addEventListener("click", async () => {
+    item.querySelector("[title='Restore workspace']").addEventListener("click", async () => {
       for (const tab of workspace.tabs) {
         await chrome.tabs.create({ url: tab.url, active: false });
       }
     });
-    item.addEventListener("dblclick", async () => {
+    item.querySelector(".delete-workspace").addEventListener("click", async (event) => {
+      event.stopPropagation();
       const updated = saved.filter((_, savedIndex) => savedIndex !== index);
       await chrome.storage.local.set({ workspaces: updated });
       await renderWorkspaces();
