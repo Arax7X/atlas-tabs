@@ -1,0 +1,31 @@
+name: Extension CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check manifest and files
+        run: |
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            if (m.manifest_version !== 3) throw new Error("manifest_version must be 3");
+            for (const k of ["name", "version", "description"]) if (!m[k]) throw new Error("missing " + k);
+            const popup = m.action && m.action.default_popup;
+            if (!fs.existsSync(popup)) throw new Error("popup not found: " + popup);
+            const html = fs.readFileSync(popup, "utf8");
+            for (const [, ref] of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) {
+              const p = require("path").join(require("path").dirname(popup), ref);
+              if (!fs.existsSync(p)) throw new Error("missing file referenced by popup: " + p);
+            }
+            console.log("manifest OK:", m.name, m.version);
+          '
+      - name: Check JavaScript syntax
+        run: for f in $(find src -name '*.js'); do node --check "$f"; done
