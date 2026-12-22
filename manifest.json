@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Atlas Tabs",
   "description": "Organize browser tabs into focused workspaces.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "permissions": ["tabs", "storage"],
   "action": {
     "default_title": "Atlas Tabs",

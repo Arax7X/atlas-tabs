@@ -28,4 +28,8 @@ jobs:
             console.log("manifest OK:", m.name, m.version);
           '
       - name: Check JavaScript syntax
-        run: for f in $(find src -name '*.js'); do node --check "$f"; done
+        run: for f in $(find src test -name '*.js'); do node --check "$f"; done
+      - name: Install test dependencies
+        run: npm ci
+      - name: Tests
+        run: npm test

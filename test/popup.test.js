@@ -1,0 +1,134 @@
+// Runs the real popup (HTML + scripts) in jsdom against a fake chrome API.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { JSDOM } = require("jsdom");
+
+const SRC = path.join(__dirname, "..", "src");
+
+// Objects made inside the jsdom page come from another realm; copy them so deepEqual compares values.
+const plain = (v) => JSON.parse(JSON.stringify(v));
+
+function fakeChrome(tabs, stored = {}) {
+  const calls = { update: [], remove: [], create: [] };
+  let store = structuredClone(stored);
+  let openTabs = structuredClone(tabs);
+  return {
+    calls,
+    get store() { return store; },
+    api: {
+      tabs: {
+        query: async () => structuredClone(openTabs),
+        update: async (id, props) => calls.update.push([id, plain(props)]),
+        remove: async (id) => { calls.remove.push(id); openTabs = openTabs.filter((t) => t.id !== id); },
+        create: async (props) => calls.create.push(plain(props)),
+      },
+      storage: {
+        local: {
+          get: async (key) => (key in store ? { [key]: structuredClone(store[key]) } : {}),
+          set: async (obj) => { store = { ...store, ...structuredClone(obj) }; },
+        },
+      },
+    },
+  };
+}
+
+async function openPopup(chrome) {
+  const html = fs.readFileSync(path.join(SRC, "popup.html"), "utf8")
+    .replace(/<script src="[^"]+"><\/script>/g, "");
+  const dom = new JSDOM(html, { runScripts: "outside-only" });
+  dom.window.chrome = chrome.api;
+  dom.window.eval(fs.readFileSync(path.join(SRC, "workspaces.js"), "utf8"));
+  dom.window.eval(fs.readFileSync(path.join(SRC, "popup.js"), "utf8"));
+  await dom.window.atlasTabsReady;
+  return dom.window;
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+const TABS = [
+  { id: 1, title: "Docs <b>bold</b>", url: "https://example.com/docs", favIconUrl: "https://example.com/f.ico" },
+  { id: 2, title: "Settings", url: "chrome://settings", favIconUrl: 'x" onerror="window.pwned=1' },
+];
+
+test("lists the open tabs with safe text and icons", async () => {
+  const win = await openPopup(fakeChrome(TABS));
+  const doc = win.document;
+  assert.equal(doc.querySelector("#tab-count").textContent, "2");
+  const rows = doc.querySelectorAll("#open-tabs .tab");
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].querySelector("strong").textContent, "Docs <b>bold</b>");
+  assert.equal(rows[0].querySelector("b"), null, "titles are shown as text, not HTML");
+  assert.equal(rows[1].querySelector("img").getAttribute("src").startsWith("data:image/gif"), true);
+  assert.equal(win.pwned, undefined);
+});
+
+test("clicking a tab switches to it, the close button closes it", async () => {
+  const chrome = fakeChrome(TABS);
+  const doc = (await openPopup(chrome)).document;
+  doc.querySelectorAll("#open-tabs .tab")[0].click();
+  assert.deepEqual(chrome.calls.update, [[1, { active: true }]]);
+  doc.querySelectorAll("#open-tabs .tab button")[1].click();
+  await settle();
+  assert.deepEqual(chrome.calls.remove, [2]);
+  assert.equal(chrome.calls.update.length, 1, "closing does not also switch tabs");
+  assert.equal(doc.querySelector("#tab-count").textContent, "1");
+});
+
+test("Enter on a focused tab switches to it", async () => {
+  const chrome = fakeChrome(TABS);
+  const win = await openPopup(chrome);
+  const row = win.document.querySelector("#open-tabs .tab");
+  row.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  assert.deepEqual(chrome.calls.update, [[1, { active: true }]]);
+});
+
+test("saving a workspace stores only web pages and shows it", async () => {
+  const chrome = fakeChrome(TABS);
+  const win = await openPopup(chrome);
+  const doc = win.document;
+  doc.querySelector("#workspace-name").value = "Research";
+  doc.querySelector("#workspace-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
+  await settle(); await settle();
+  assert.equal(chrome.store.workspaces.length, 1);
+  assert.deepEqual(chrome.store.workspaces[0].tabs, [{ title: "Docs <b>bold</b>", url: "https://example.com/docs" }]);
+  assert.equal(doc.querySelector("#workspace-count").textContent, "1");
+  assert.match(doc.querySelector("#status").textContent, /Saved 1 tab as Research/);
+  assert.equal(doc.querySelector("#workspace-name").value, "");
+});
+
+test("saving with no web pages shows a message instead", async () => {
+  const chrome = fakeChrome([{ id: 9, title: "New tab", url: "chrome://newtab" }]);
+  const win = await openPopup(chrome);
+  const doc = win.document;
+  doc.querySelector("#workspace-name").value = "Nothing";
+  doc.querySelector("#workspace-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
+  await settle(); await settle();
+  assert.equal(chrome.store.workspaces, undefined);
+  assert.match(doc.querySelector("#status").textContent, /No web pages/);
+});
+
+test("opening a workspace restores its tabs in the background", async () => {
+  const saved = { workspaces: [{ name: "Read", tabs: [{ url: "https://a.test" }, { url: "https://b.test" }] }] };
+  const chrome = fakeChrome([], saved);
+  const doc = (await openPopup(chrome)).document;
+  assert.equal(doc.querySelector("#open-tabs .empty").textContent, "No tabs in this window");
+  doc.querySelector(".restore-workspace").click();
+  await settle(); await settle();
+  assert.deepEqual(chrome.calls.create, [
+    { url: "https://a.test", active: false },
+    { url: "https://b.test", active: false },
+  ]);
+  assert.match(doc.querySelector("#status").textContent, /Opened 2 tabs from Read/);
+});
+
+test("deleting a workspace removes only that one", async () => {
+  const saved = { workspaces: [{ name: "One", tabs: [] }, { name: "Two", tabs: [] }] };
+  const chrome = fakeChrome([], saved);
+  const doc = (await openPopup(chrome)).document;
+  doc.querySelectorAll(".delete-workspace")[0].click();
+  await settle(); await settle();
+  assert.deepEqual(chrome.store.workspaces.map((w) => w.name), ["Two"]);
+  assert.equal(doc.querySelector("#workspace-count").textContent, "1");
+});

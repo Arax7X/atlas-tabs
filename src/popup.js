@@ -1,45 +1,61 @@
+const { createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore } = globalThis.AtlasTabs;
+
 const openTabs = document.querySelector("#open-tabs");
 const workspaces = document.querySelector("#workspaces");
 const tabCount = document.querySelector("#tab-count");
 const workspaceCount = document.querySelector("#workspace-count");
 const form = document.querySelector("#workspace-form");
 const nameInput = document.querySelector("#workspace-name");
+const status = document.querySelector("#status");
+
+function showStatus(message) {
+  status.textContent = message;
+}
+
+function el(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  for (const [k, v] of Object.entries(props.attrs ?? {})) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+
+function empty(text) {
+  return el("div", { className: "empty", textContent: text });
+}
 
 async function getSavedWorkspaces() {
   const result = await chrome.storage.local.get("workspaces");
-  return result.workspaces ?? [];
-}
-
-function escapeHtml(value) {
-  const element = document.createElement("span");
-  element.textContent = value ?? "";
-  return element.innerHTML;
+  return Array.isArray(result.workspaces) ? result.workspaces : [];
 }
 
 async function renderTabs() {
   const tabs = await chrome.tabs.query({ currentWindow: true });
   tabCount.textContent = String(tabs.length);
   openTabs.replaceChildren();
-
   if (!tabs.length) {
-    openTabs.innerHTML = '<div class="empty">No tabs in this window</div>';
+    openTabs.append(empty("No tabs in this window"));
     return;
   }
-
   for (const tab of tabs) {
-    const item = document.createElement("div");
-    item.className = "tab";
-    item.setAttribute("role", "button");
-    item.innerHTML = `
-      <img src="${tab.favIconUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="}" alt="" />
-      <div class="tab-copy">
-        <strong>${escapeHtml(tab.title || "Untitled")}</strong>
-        <span>${escapeHtml(tab.url || "")}</span>
-      </div>
-      <button title="Close tab" aria-label="Close tab">×</button>
-    `;
-    item.addEventListener("click", () => chrome.tabs.update(tab.id, { active: true }));
-    item.querySelector("button").addEventListener("click", (event) => {
+    const close = el("button", { textContent: "×", title: "Close tab", attrs: { "aria-label": "Close tab" } });
+    const item = el("div", { className: "tab", attrs: { role: "button", tabindex: "0" } }, [
+      el("img", { src: faviconSrc(tab.favIconUrl), alt: "" }),
+      el("div", { className: "tab-copy" }, [
+        el("strong", { textContent: tab.title || "Untitled" }),
+        el("span", { textContent: tab.url || "" }),
+      ]),
+      close,
+    ]);
+    const activate = () => chrome.tabs.update(tab.id, { active: true });
+    item.addEventListener("click", activate);
+    item.addEventListener("keydown", (event) => {
+      if (event.target === item && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        activate();
+      }
+    });
+    close.addEventListener("click", (event) => {
       event.stopPropagation();
       chrome.tabs.remove(tab.id).then(renderTabs);
     });
@@ -51,32 +67,31 @@ async function renderWorkspaces() {
   const saved = await getSavedWorkspaces();
   workspaceCount.textContent = String(saved.length);
   workspaces.replaceChildren();
-
   if (!saved.length) {
-    workspaces.innerHTML = '<div class="empty">No saved workspaces</div>';
+    workspaces.append(empty("No saved workspaces"));
     return;
   }
-
   saved.forEach((workspace, index) => {
-    const item = document.createElement("div");
-    item.className = "workspace";
-    item.innerHTML = `
-      <div class="tab-copy">
-        <strong>${escapeHtml(workspace.name)}</strong>
-        <span>${workspace.tabs.length} saved tab(s)</span>
-      </div>
-      <button class="delete-workspace" title="Delete workspace" aria-label="Delete workspace">×</button>
-      <button title="Restore workspace" aria-label="Restore workspace">Open</button>
-    `;
-    item.querySelector("[title='Restore workspace']").addEventListener("click", async () => {
-      for (const tab of workspace.tabs) {
-        await chrome.tabs.create({ url: tab.url, active: false });
-      }
+    const count = workspace.tabs?.length ?? 0;
+    const remove = el("button", { className: "delete-workspace", textContent: "×", title: "Delete workspace", attrs: { "aria-label": `Delete workspace ${workspace.name}` } });
+    const open = el("button", { className: "restore-workspace", textContent: "Open", title: "Restore workspace", attrs: { "aria-label": `Open workspace ${workspace.name}` } });
+    const item = el("div", { className: "workspace" }, [
+      el("div", { className: "tab-copy" }, [
+        el("strong", { textContent: workspace.name }),
+        el("span", { textContent: `${count} saved tab${count === 1 ? "" : "s"}` }),
+      ]),
+      remove,
+      open,
+    ]);
+    open.addEventListener("click", async () => {
+      const urls = tabsToRestore(workspace);
+      for (const url of urls) await chrome.tabs.create({ url, active: false });
+      showStatus(`Opened ${urls.length} tab${urls.length === 1 ? "" : "s"} from ${workspace.name}.`);
     });
-    item.querySelector(".delete-workspace").addEventListener("click", async (event) => {
+    remove.addEventListener("click", async (event) => {
       event.stopPropagation();
-      const updated = saved.filter((_, savedIndex) => savedIndex !== index);
-      await chrome.storage.local.set({ workspaces: updated });
+      await chrome.storage.local.set({ workspaces: removeWorkspace(await getSavedWorkspaces(), index) });
+      showStatus(`Deleted ${workspace.name}.`);
       await renderWorkspaces();
     });
     workspaces.append(item);
@@ -85,20 +100,17 @@ async function renderWorkspaces() {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const tabs = await chrome.tabs.query({ currentWindow: true });
-  const saved = await getSavedWorkspaces();
-  saved.push({
-    name: nameInput.value.trim(),
-    createdAt: new Date().toISOString(),
-    tabs: tabs
-      .filter((tab) => tab.url && /^https?:/.test(tab.url))
-      .map((tab) => ({ title: tab.title, url: tab.url })),
-  });
-  await chrome.storage.local.set({ workspaces: saved });
-  nameInput.value = "";
-  await renderWorkspaces();
+  try {
+    const tabs = await chrome.tabs.query({ currentWindow: true });
+    const workspace = createWorkspace(nameInput.value, tabs);
+    await chrome.storage.local.set({ workspaces: addWorkspace(await getSavedWorkspaces(), workspace) });
+    nameInput.value = "";
+    showStatus(`Saved ${workspace.tabs.length} tab${workspace.tabs.length === 1 ? "" : "s"} as ${workspace.name}.`);
+    await renderWorkspaces();
+  } catch (error) {
+    showStatus(error.message);
+  }
 });
 
 document.querySelector("#refresh").addEventListener("click", renderTabs);
-renderTabs();
-renderWorkspaces();
+globalThis.atlasTabsReady = Promise.all([renderTabs(), renderWorkspaces()]);

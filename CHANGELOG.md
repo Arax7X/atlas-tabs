@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0
+
+- Duplicate URLs are saved once, and saving under an existing name replaces that workspace.
+- The popup shows a message after saving, opening or deleting, and when there's nothing to save.
+- Tab icons only load from web or image-data addresses, and the popup builds its rows without HTML strings.
+- Tab rows can be reached with the keyboard.
+- Added unit tests and popup tests that run in CI.
+
+## 0.1.0
+
+- First release: list, switch and close tabs; save and restore workspaces.

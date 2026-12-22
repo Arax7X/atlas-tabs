@@ -1,0 +1,66 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const W = require("../src/workspaces.js");
+
+const NOW = new Date("2026-12-22T09:00:00Z");
+
+test("createWorkspace keeps web pages and drops browser pages", () => {
+  const ws = W.createWorkspace("  Research  ", [
+    { title: "Docs", url: "https://example.com/docs" },
+    { title: "Settings", url: "chrome://settings" },
+    { title: "Local", url: "file:///home/a.txt" },
+    { title: "Plain", url: "http://example.org" },
+  ], NOW);
+  assert.equal(ws.name, "Research");
+  assert.equal(ws.createdAt, "2026-12-22T09:00:00.000Z");
+  assert.deepEqual(ws.tabs.map((t) => t.url), ["https://example.com/docs", "http://example.org"]);
+});
+
+test("createWorkspace removes duplicate URLs and fills missing titles", () => {
+  const ws = W.createWorkspace("Dupes", [
+    { title: "A", url: "https://a.test/" },
+    { title: "A again", url: "https://a.test/" },
+    { url: "https://b.test/" },
+  ], NOW);
+  assert.deepEqual(ws.tabs, [
+    { title: "A", url: "https://a.test/" },
+    { title: "https://b.test/", url: "https://b.test/" },
+  ]);
+});
+
+test("createWorkspace rejects an empty name or nothing to save", () => {
+  assert.throws(() => W.createWorkspace("   ", [{ url: "https://a.test" }]), /name/);
+  assert.throws(() => W.createWorkspace("Empty", [{ url: "chrome://newtab" }]), /No web pages/);
+});
+
+test("createWorkspace caps the name length", () => {
+  const ws = W.createWorkspace("x".repeat(100), [{ url: "https://a.test" }], NOW);
+  assert.equal(ws.name.length, W.MAX_NAME);
+});
+
+test("addWorkspace replaces a workspace with the same name", () => {
+  const list = [{ name: "Work", tabs: [] }, { name: "Home", tabs: [] }];
+  const updated = W.addWorkspace(list, { name: "work", tabs: [{ url: "https://a.test" }] });
+  assert.deepEqual(updated.map((w) => w.name), ["Home", "work"]);
+  assert.equal(list.length, 2, "input list is not changed");
+});
+
+test("removeWorkspace removes by index without changing the input", () => {
+  const list = [{ name: "a" }, { name: "b" }, { name: "c" }];
+  assert.deepEqual(W.removeWorkspace(list, 1).map((w) => w.name), ["a", "c"]);
+  assert.equal(list.length, 3);
+});
+
+test("faviconSrc only allows web and image-data sources", () => {
+  assert.equal(W.faviconSrc("https://a.test/icon.png"), "https://a.test/icon.png");
+  assert.equal(W.faviconSrc("data:image/png;base64,AAA"), "data:image/png;base64,AAA");
+  assert.equal(W.faviconSrc("javascript:alert(1)"), W.PLACEHOLDER_ICON);
+  assert.equal(W.faviconSrc('x" onerror="alert(1)'), W.PLACEHOLDER_ICON);
+  assert.equal(W.faviconSrc(undefined), W.PLACEHOLDER_ICON);
+});
+
+test("tabsToRestore skips anything that isn't a web page", () => {
+  const urls = W.tabsToRestore({ tabs: [{ url: "https://a.test" }, { url: "javascript:void 0" }, {}] });
+  assert.deepEqual(urls, ["https://a.test"]);
+  assert.deepEqual(W.tabsToRestore(undefined), []);
+});

@@ -1,0 +1,47 @@
+// Pure workspace logic, shared by the popup and the tests.
+(function (root) {
+  const PLACEHOLDER_ICON = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+  const MAX_NAME = 40;
+
+  function isRestorable(url) {
+    return typeof url === "string" && /^https?:\/\//i.test(url);
+  }
+
+  // Builds a workspace from the window's tabs: keeps web pages only, drops duplicates.
+  function createWorkspace(name, tabs, now = new Date()) {
+    const cleanName = String(name ?? "").trim().slice(0, MAX_NAME);
+    if (!cleanName) throw new Error("Give the workspace a name.");
+    const seen = new Set();
+    const saved = [];
+    for (const tab of tabs ?? []) {
+      if (!isRestorable(tab.url) || seen.has(tab.url)) continue;
+      seen.add(tab.url);
+      saved.push({ title: tab.title || tab.url, url: tab.url });
+    }
+    if (!saved.length) throw new Error("No web pages to save in this window.");
+    return { name: cleanName, createdAt: now.toISOString(), tabs: saved };
+  }
+
+  // Adds a workspace; one with the same name (any case) is replaced instead of duplicated.
+  function addWorkspace(list, workspace) {
+    const key = workspace.name.toLowerCase();
+    return [...(list ?? []).filter((w) => String(w.name).toLowerCase() !== key), workspace];
+  }
+
+  function removeWorkspace(list, index) {
+    return (list ?? []).filter((_, i) => i !== index);
+  }
+
+  // Only real image sources reach the <img>; anything else gets the blank placeholder.
+  function faviconSrc(url) {
+    return typeof url === "string" && /^(https?:\/\/|data:image\/)/i.test(url) ? url : PLACEHOLDER_ICON;
+  }
+
+  function tabsToRestore(workspace) {
+    return (workspace?.tabs ?? []).map((t) => t.url).filter(isRestorable);
+  }
+
+  const api = { createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore, isRestorable, PLACEHOLDER_ICON, MAX_NAME };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.AtlasTabs = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
