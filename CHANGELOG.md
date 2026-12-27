@@ -1,5 +1,7 @@
 # Changelog
 
+- Filter box for the open tabs.
+
 ## 0.2.0
 
 - Duplicate URLs are saved once, and saving under an existing name replaces that workspace.

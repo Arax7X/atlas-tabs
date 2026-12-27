@@ -145,3 +145,12 @@ test("choosing an export file imports its workspaces", async () => {
   assert.equal(chrome.store.workspaces.length, 1);
   assert.match(win.document.querySelector("#status").textContent, /Imported 1 workspace/);
 });
+
+test("typing in the filter hides tabs that do not match", async () => {
+  const win = await openPopup(fakeChrome(TABS));
+  const input = win.document.querySelector("#filter");
+  input.value = "SETTINGS";
+  input.dispatchEvent(new win.Event("input"));
+  const rows = [...win.document.querySelectorAll("#open-tabs .tab")];
+  assert.deepEqual(rows.map((r) => r.hidden), [true, false]);
+});

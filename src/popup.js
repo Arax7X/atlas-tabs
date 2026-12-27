@@ -61,6 +61,7 @@ async function renderTabs() {
     });
     openTabs.append(item);
   }
+  applyFilter();
 }
 
 async function renderWorkspaces() {
@@ -116,6 +117,17 @@ form.addEventListener("submit", async (event) => {
 });
 
 document.querySelector("#refresh").addEventListener("click", renderTabs);
+
+const filterInput = document.querySelector("#filter");
+
+function applyFilter() {
+  const needle = filterInput.value.trim().toLowerCase();
+  for (const row of openTabs.querySelectorAll(".tab")) {
+    row.hidden = !row.querySelector(".tab-copy").textContent.toLowerCase().includes(needle);
+  }
+}
+
+filterInput.addEventListener("input", applyFilter);
 
 document.querySelector("#export").addEventListener("click", async () => {
   const text = globalThis.AtlasTabs.exportWorkspaces(await getSavedWorkspaces());
