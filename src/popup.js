@@ -103,9 +103,12 @@ form.addEventListener("submit", async (event) => {
   try {
     const tabs = await chrome.tabs.query({ currentWindow: true });
     const workspace = createWorkspace(nameInput.value, tabs);
-    await chrome.storage.local.set({ workspaces: addWorkspace(await getSavedWorkspaces(), workspace) });
+    const before = await getSavedWorkspaces();
+    const after = addWorkspace(before, workspace);
+    const verb = after.length === before.length ? "Updated" : "Saved";
+    await chrome.storage.local.set({ workspaces: after });
     nameInput.value = "";
-    showStatus(`Saved ${workspace.tabs.length} tab${workspace.tabs.length === 1 ? "" : "s"} as ${workspace.name}.`);
+    showStatus(`${verb} ${workspace.tabs.length} tab${workspace.tabs.length === 1 ? "" : "s"} as ${workspace.name}.`);
     await renderWorkspaces();
   } catch (error) {
     showStatus(error.message);
