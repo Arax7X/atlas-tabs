@@ -1,5 +1,7 @@
 # Atlas Tabs
 
+Type in **Filter open tabs** to narrow the list. **Close duplicates** closes repeated web addresses and keeps the active and pinned tabs.
+
 Atlas Tabs is an original Chrome/Chromium extension for saving a window's tabs as named workspaces and reopening them later.
 
 ## Features
