@@ -1,5 +1,7 @@
 # Changelog
 
+- Close duplicates button; the active copy and pinned tabs stay.
+
 - Filter box for the open tabs.
 
 ## 0.2.0

@@ -154,3 +154,15 @@ test("typing in the filter hides tabs that do not match", async () => {
   const rows = [...win.document.querySelectorAll("#open-tabs .tab")];
   assert.deepEqual(rows.map((r) => r.hidden), [true, false]);
 });
+
+test("Close duplicates keeps the active copy and pinned tabs", async () => {
+  const url = "https://example.com/";
+  const chrome = fakeChrome([
+    { id: 1, url }, { id: 2, url, active: true }, { id: 3, url, pinned: true }, { id: 4, url: "https://other.test/" },
+  ]);
+  const win = await openPopup(chrome);
+  win.document.querySelector("#dedupe").click();
+  await settle(); await settle(); await settle();
+  assert.deepEqual(chrome.calls.remove, [1]);
+  assert.match(win.document.querySelector("#status").textContent, /Closed 1 duplicate tab\./);
+});

@@ -67,7 +67,20 @@
     return { workspaces: result, count };
   }
 
-  const api = { exportWorkspaces, importWorkspaces, createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore, isRestorable, PLACEHOLDER_ICON, MAX_NAME };
+  // Ids of tabs that repeat an earlier web address. The active copy is the one kept.
+  function duplicateTabIds(tabs) {
+    const seen = new Set();
+    const ordered = [...(tabs ?? [])].sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
+    const extra = [];
+    for (const tab of ordered) {
+      if (!isRestorable(tab.url) || tab.pinned) continue;
+      if (seen.has(tab.url)) extra.push(tab.id);
+      else seen.add(tab.url);
+    }
+    return extra;
+  }
+
+  const api = { duplicateTabIds, exportWorkspaces, importWorkspaces, createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore, isRestorable, PLACEHOLDER_ICON, MAX_NAME };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AtlasTabs = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

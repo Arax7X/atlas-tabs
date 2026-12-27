@@ -118,6 +118,13 @@ form.addEventListener("submit", async (event) => {
 
 document.querySelector("#refresh").addEventListener("click", renderTabs);
 
+document.querySelector("#dedupe").addEventListener("click", async () => {
+  const ids = globalThis.AtlasTabs.duplicateTabIds(await chrome.tabs.query({ currentWindow: true }));
+  for (const id of ids) await chrome.tabs.remove(id);
+  showStatus(ids.length ? `Closed ${ids.length} duplicate tab${ids.length === 1 ? "" : "s"}.` : "No duplicate tabs.");
+  await renderTabs();
+});
+
 const filterInput = document.querySelector("#filter");
 
 function applyFilter() {
