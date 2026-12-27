@@ -31,3 +31,7 @@ npm test
 ## Notes
 
 Chrome extension APIs and storage are browser-provided. Workspace data stays in local extension storage unless Chrome sync storage is added later.
+
+## Export and import
+
+Export saves your workspaces to `atlas-tabs.json`. Import adds them on another computer; a workspace with the same name is replaced.
