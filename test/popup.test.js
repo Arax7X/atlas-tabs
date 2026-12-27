@@ -132,3 +132,16 @@ test("deleting a workspace removes only that one", async () => {
   assert.deepEqual(chrome.store.workspaces.map((w) => w.name), ["Two"]);
   assert.equal(doc.querySelector("#workspace-count").textContent, "1");
 });
+
+test("choosing an export file imports its workspaces", async () => {
+  const chrome = fakeChrome(TABS);
+  const win = await openPopup(chrome);
+  const input = win.document.querySelector("#import");
+  const text = JSON.stringify({ atlasTabs: 1, workspaces: [{ name: "Work", tabs: [{ url: "https://example.com" }] }] });
+  Object.defineProperty(input, "files", { value: [{ text: async () => text }] });
+  input.dispatchEvent(new win.Event("change"));
+  await settle();
+  await settle();
+  assert.equal(chrome.store.workspaces.length, 1);
+  assert.match(win.document.querySelector("#status").textContent, /Imported 1 workspace/);
+});
