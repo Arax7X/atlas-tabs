@@ -116,4 +116,25 @@ form.addEventListener("submit", async (event) => {
 });
 
 document.querySelector("#refresh").addEventListener("click", renderTabs);
+
+document.querySelector("#export").addEventListener("click", async () => {
+  const text = globalThis.AtlasTabs.exportWorkspaces(await getSavedWorkspaces());
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  el("a", { href: url, download: "atlas-tabs.json" }).click();
+  URL.revokeObjectURL(url);
+});
+
+document.querySelector("#import").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const result = globalThis.AtlasTabs.importWorkspaces(await getSavedWorkspaces(), await file.text());
+    await chrome.storage.local.set({ workspaces: result.workspaces });
+    showStatus(`Imported ${result.count} workspace${result.count === 1 ? "" : "s"}.`);
+    await renderWorkspaces();
+  } catch (error) {
+    showStatus(error.message);
+  }
+  event.target.value = "";
+});
 globalThis.atlasTabsReady = Promise.all([renderTabs(), renderWorkspaces()]);
