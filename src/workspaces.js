@@ -41,7 +41,33 @@
     return (workspace?.tabs ?? []).map((t) => t.url).filter(isRestorable);
   }
 
-  const api = { createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore, isRestorable, PLACEHOLDER_ICON, MAX_NAME };
+  function exportWorkspaces(list) {
+    return JSON.stringify({ atlasTabs: 1, workspaces: list ?? [] }, null, 2);
+  }
+
+  // Imported files are not trusted: names are trimmed and only web addresses are kept.
+  function importWorkspaces(list, text, now = new Date()) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error("That file is not valid JSON.");
+    }
+    if (data?.atlasTabs !== 1 || !Array.isArray(data.workspaces)) throw new Error("That is not an Atlas Tabs export.");
+    let result = list ?? [];
+    let count = 0;
+    for (const entry of data.workspaces) {
+      try {
+        result = addWorkspace(result, createWorkspace(entry?.name, entry?.tabs, now));
+        count += 1;
+      } catch {
+        // A workspace with no name or no web pages is skipped.
+      }
+    }
+    return { workspaces: result, count };
+  }
+
+  const api = { exportWorkspaces, importWorkspaces, createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore, isRestorable, PLACEHOLDER_ICON, MAX_NAME };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AtlasTabs = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

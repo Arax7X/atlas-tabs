@@ -64,3 +64,12 @@ test("tabsToRestore skips anything that isn't a web page", () => {
   assert.deepEqual(urls, ["https://a.test"]);
   assert.deepEqual(W.tabsToRestore(undefined), []);
 });
+
+test("export and import round trip, and unsafe addresses are dropped", () => {
+  const ws = W.createWorkspace("A", [{ title: "x", url: "https://example.com" }], NOW);
+  const back = W.importWorkspaces([], W.exportWorkspaces([ws]), NOW);
+  assert.deepEqual(back.workspaces, [ws]);
+  const bad = JSON.stringify({ atlasTabs: 1, workspaces: [{ name: "B", tabs: [{ url: "javascript:alert(1)" }] }] });
+  assert.equal(W.importWorkspaces([], bad).count, 0);
+  assert.throws(() => W.importWorkspaces([], "nope"), /JSON/);
+});
