@@ -10,7 +10,7 @@ Atlas Tabs is an original Chrome/Chromium extension for saving a window's tabs a
 - Activates or closes tabs from the popup
 - Saves HTTP/HTTPS tabs as named workspaces, skipping duplicates
 - Saving under an existing name updates that workspace instead of adding a copy
-- Restores saved workspaces in background tabs
+- Restores saved workspaces in background tabs, pinned ones pinned again
 - Keyboard friendly: Tab to a row, Enter to switch to it
 - Uses Chrome local storage
 

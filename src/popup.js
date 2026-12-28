@@ -86,7 +86,8 @@ async function renderWorkspaces() {
     ]);
     open.addEventListener("click", async () => {
       const urls = tabsToRestore(workspace);
-      for (const url of urls) await chrome.tabs.create({ url, active: false });
+      const pinned = new Set(workspace.tabs.filter((t) => t.pinned === true).map((t) => t.url));
+      for (const url of urls) await chrome.tabs.create({ url, active: false, ...(pinned.has(url) && { pinned: true }) });
       showStatus(`Opened ${urls.length} tab${urls.length === 1 ? "" : "s"} from ${workspace.name}.`);
     });
     remove.addEventListener("click", async (event) => {

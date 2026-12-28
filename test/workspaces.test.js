@@ -87,3 +87,12 @@ test("a tab that is still loading is saved too", () => {
     { title: "https://example.com/slow", url: "https://example.com/slow" },
   ]);
 });
+
+test("pinned tabs are remembered, also through export and import", () => {
+  const saved = W.createWorkspace("w", [
+    { url: "https://a.example/", pinned: true },
+    { url: "https://b.example/", pinned: false },
+  ]);
+  const { workspaces } = W.importWorkspaces([], W.exportWorkspaces([saved]));
+  assert.deepEqual(workspaces[0].tabs.map((t) => t.pinned === true), [true, false]);
+});

@@ -166,3 +166,12 @@ test("Close duplicates keeps the active copy and pinned tabs", async () => {
   assert.deepEqual(chrome.calls.remove, [1]);
   assert.match(win.document.querySelector("#status").textContent, /Closed 1 duplicate tab\./);
 });
+
+test("opening a workspace pins the tabs that were pinned", async () => {
+  const tabs = [{ title: "Mail", url: "https://mail.test", pinned: true }];
+  const chrome = fakeChrome([], { workspaces: [{ name: "Day", tabs }] });
+  const doc = (await openPopup(chrome)).document;
+  doc.querySelector(".restore-workspace").click();
+  await settle();
+  assert.deepEqual(chrome.calls.create, [{ url: "https://mail.test", active: false, pinned: true }]);
+});

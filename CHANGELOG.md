@@ -1,5 +1,7 @@
 # Changelog
 
+- A workspace remembers which tabs were pinned and pins them again when opened.
+
 - Saving a window no longer drops tabs that are still loading.
 
 - Close duplicates now also closes an extra copy of a tab you have pinned.

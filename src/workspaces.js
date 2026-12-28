@@ -22,7 +22,7 @@
       const url = address(tab);
       if (!isRestorable(url) || seen.has(url)) continue;
       seen.add(url);
-      saved.push({ title: tab.title || url, url });
+      saved.push({ title: tab.title || url, url, ...(tab.pinned && { pinned: true }) });
     }
     if (!saved.length) throw new Error("No web pages to save in this window.");
     return { name: cleanName, createdAt: now.toISOString(), tabs: saved };
