@@ -1,5 +1,7 @@
 # Changelog
 
+- Saving a window no longer drops tabs that are still loading.
+
 - Close duplicates now also closes an extra copy of a tab you have pinned.
 
 - Close duplicates button; the active copy and pinned tabs stay.

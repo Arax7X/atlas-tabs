@@ -7,6 +7,11 @@
     return typeof url === "string" && /^https?:\/\//i.test(url);
   }
 
+  // A tab that has not finished its first load has its address in pendingUrl only.
+  function address(tab) {
+    return tab.url || tab.pendingUrl;
+  }
+
   // Builds a workspace from the window's tabs: keeps web pages only, drops duplicates.
   function createWorkspace(name, tabs, now = new Date()) {
     const cleanName = String(name ?? "").trim().slice(0, MAX_NAME);
@@ -14,9 +19,10 @@
     const seen = new Set();
     const saved = [];
     for (const tab of tabs ?? []) {
-      if (!isRestorable(tab.url) || seen.has(tab.url)) continue;
-      seen.add(tab.url);
-      saved.push({ title: tab.title || tab.url, url: tab.url });
+      const url = address(tab);
+      if (!isRestorable(url) || seen.has(url)) continue;
+      seen.add(url);
+      saved.push({ title: tab.title || url, url });
     }
     if (!saved.length) throw new Error("No web pages to save in this window.");
     return { name: cleanName, createdAt: now.toISOString(), tabs: saved };

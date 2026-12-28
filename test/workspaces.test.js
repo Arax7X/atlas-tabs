@@ -80,3 +80,10 @@ require("node:test").test("an extra copy of a pinned tab is closed, the pinned o
   require("node:assert").deepStrictEqual(duplicateTabIds([{ id: 1, url, pinned: true }, { id: 2, url }]), [2]);
   require("node:assert").deepStrictEqual(duplicateTabIds([{ id: 2, url }, { id: 1, url, pinned: true }]), [2]);
 });
+
+test("a tab that is still loading is saved too", () => {
+  const tabs = [{ title: "", url: "", pendingUrl: "https://example.com/slow" }];
+  assert.deepEqual(W.createWorkspace("w", tabs).tabs, [
+    { title: "https://example.com/slow", url: "https://example.com/slow" },
+  ]);
+});
