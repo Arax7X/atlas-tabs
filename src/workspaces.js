@@ -70,11 +70,14 @@
   // Ids of tabs that repeat an earlier web address. The active copy is the one kept.
   function duplicateTabIds(tabs) {
     const seen = new Set();
-    const ordered = [...(tabs ?? [])].sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
+    // Active tab first, then pinned ones, so those are the copies that stay.
+    const rank = (t) => (t.active ? 2 : 0) + (t.pinned ? 1 : 0);
+    const ordered = [...(tabs ?? [])].sort((a, b) => rank(b) - rank(a));
     const extra = [];
     for (const tab of ordered) {
-      if (!isRestorable(tab.url) || tab.pinned) continue;
-      if (seen.has(tab.url)) extra.push(tab.id);
+      if (!isRestorable(tab.url)) continue;
+      // A pinned tab is never closed, but it still counts as the copy that is open.
+      if (seen.has(tab.url) && !tab.pinned) extra.push(tab.id);
       else seen.add(tab.url);
     }
     return extra;

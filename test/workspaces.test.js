@@ -73,3 +73,10 @@ test("export and import round trip, and unsafe addresses are dropped", () => {
   assert.equal(W.importWorkspaces([], bad).count, 0);
   assert.throws(() => W.importWorkspaces([], "nope"), /JSON/);
 });
+
+require("node:test").test("an extra copy of a pinned tab is closed, the pinned one stays", () => {
+  const { duplicateTabIds } = require("../src/workspaces.js");
+  const url = "https://a.test/";
+  require("node:assert").deepStrictEqual(duplicateTabIds([{ id: 1, url, pinned: true }, { id: 2, url }]), [2]);
+  require("node:assert").deepStrictEqual(duplicateTabIds([{ id: 2, url }, { id: 1, url, pinned: true }]), [2]);
+});

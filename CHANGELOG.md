@@ -1,5 +1,7 @@
 # Changelog
 
+- Close duplicates now also closes an extra copy of a tab you have pinned.
+
 - Close duplicates button; the active copy and pinned tabs stay.
 
 - Filter box for the open tabs.
