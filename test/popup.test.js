@@ -175,3 +175,18 @@ test("opening a workspace pins the tabs that were pinned", async () => {
   await settle();
   assert.deepEqual(chrome.calls.create, [{ url: "https://mail.test", active: false, pinned: true }]);
 });
+
+test("an address the browser refuses does not stop the other tabs opening", async () => {
+  const tabs = [{ url: "http://" }, { url: "https://b.test" }];
+  const chrome = fakeChrome([], { workspaces: [{ name: "Read", tabs }] });
+  const create = chrome.api.tabs.create;
+  chrome.api.tabs.create = async (props) => {
+    if (props.url === "http://") throw new Error("Invalid url");
+    return create(props);
+  };
+  const doc = (await openPopup(chrome)).document;
+  doc.querySelector(".restore-workspace").click();
+  await settle(); await settle();
+  assert.deepEqual(chrome.calls.create, [{ url: "https://b.test", active: false }]);
+  assert.match(doc.querySelector("#status").textContent, /Opened 1 of 2 tabs from Read/);
+});

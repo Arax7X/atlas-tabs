@@ -87,8 +87,17 @@ async function renderWorkspaces() {
     open.addEventListener("click", async () => {
       const urls = tabsToRestore(workspace);
       const pinned = new Set(workspace.tabs.filter((t) => t.pinned === true).map((t) => t.url));
-      for (const url of urls) await chrome.tabs.create({ url, active: false, ...(pinned.has(url) && { pinned: true }) });
-      showStatus(`Opened ${urls.length} tab${urls.length === 1 ? "" : "s"} from ${workspace.name}.`);
+      let opened = 0;
+      for (const url of urls) {
+        try {
+          await chrome.tabs.create({ url, active: false, ...(pinned.has(url) && { pinned: true }) });
+          opened += 1;
+        } catch {
+          // The browser refuses some addresses, such as "http://"; the rest still open.
+        }
+      }
+      const some = opened < urls.length ? `${opened} of ${urls.length}` : String(opened);
+      showStatus(`Opened ${some} tab${urls.length === 1 ? "" : "s"} from ${workspace.name}.`);
     });
     remove.addEventListener("click", async (event) => {
       event.stopPropagation();
