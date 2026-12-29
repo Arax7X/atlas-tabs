@@ -96,3 +96,9 @@ test("pinned tabs are remembered, also through export and import", () => {
   const { workspaces } = W.importWorkspaces([], W.exportWorkspaces([saved]));
   assert.deepEqual(workspaces[0].tabs.map((t) => t.pinned === true), [true, false]);
 });
+
+test("duplicates include tabs that are still loading", () => {
+  const { duplicateTabIds } = require("../src/workspaces.js");
+  const url = "https://a.test/";
+  assert.deepEqual(duplicateTabIds([{ id: 1, url }, { id: 2, url: "", pendingUrl: url }]), [2]);
+});

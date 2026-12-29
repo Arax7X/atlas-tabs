@@ -1,5 +1,7 @@
 # Changelog
 
+- Close duplicates also finds copies that are still loading.
+
 - Opening a workspace no longer stops at an address the browser refuses.
 
 - A workspace remembers which tabs were pinned and pins them again when opened.

@@ -81,10 +81,11 @@
     const ordered = [...(tabs ?? [])].sort((a, b) => rank(b) - rank(a));
     const extra = [];
     for (const tab of ordered) {
-      if (!isRestorable(tab.url)) continue;
+      const url = address(tab);
+      if (!isRestorable(url)) continue;
       // A pinned tab is never closed, but it still counts as the copy that is open.
-      if (seen.has(tab.url) && !tab.pinned) extra.push(tab.id);
-      else seen.add(tab.url);
+      if (seen.has(url) && !tab.pinned) extra.push(tab.id);
+      else seen.add(url);
     }
     return extra;
   }
