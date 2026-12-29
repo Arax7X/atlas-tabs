@@ -102,11 +102,25 @@ async function renderWorkspaces() {
     remove.addEventListener("click", async (event) => {
       event.stopPropagation();
       await chrome.storage.local.set({ workspaces: removeWorkspace(await getSavedWorkspaces(), index) });
-      showStatus(`Deleted ${workspace.name}.`);
+      showStatus(`Deleted ${workspace.name}. `);
+      offerUndo(workspace, index);
       await renderWorkspaces();
     });
     workspaces.append(item);
   });
+}
+
+// One click deletes a workspace, so offer it back until the next message.
+function offerUndo(workspace, index) {
+  const undo = el("button", { type: "button", className: "undo", textContent: "Undo", attrs: { "aria-label": `Undo deleting ${workspace.name}` } });
+  undo.addEventListener("click", async () => {
+    const saved = await getSavedWorkspaces();
+    saved.splice(index, 0, workspace);
+    await chrome.storage.local.set({ workspaces: saved });
+    showStatus(`Restored ${workspace.name}.`);
+    await renderWorkspaces();
+  });
+  status.append(undo);
 }
 
 form.addEventListener("submit", async (event) => {

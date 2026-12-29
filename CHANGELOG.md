@@ -1,5 +1,7 @@
 # Changelog
 
+- A deleted workspace can be brought back with Undo.
+
 - Close duplicates also finds copies that are still loading.
 
 - Opening a workspace no longer stops at an address the browser refuses.

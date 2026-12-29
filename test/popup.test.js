@@ -190,3 +190,15 @@ test("an address the browser refuses does not stop the other tabs opening", asyn
   assert.deepEqual(chrome.calls.create, [{ url: "https://b.test", active: false }]);
   assert.match(doc.querySelector("#status").textContent, /Opened 1 of 2 tabs from Read/);
 });
+
+test("a deleted workspace can be brought back in its old place", async () => {
+  const saved = { workspaces: [{ name: "One", tabs: [] }, { name: "Two", tabs: [] }] };
+  const chrome = fakeChrome([], saved);
+  const doc = (await openPopup(chrome)).document;
+  doc.querySelectorAll(".delete-workspace")[0].click();
+  await settle(); await settle();
+  doc.querySelector("#status .undo").click();
+  await settle(); await settle();
+  assert.deepEqual(chrome.store.workspaces, saved.workspaces);
+  assert.equal(doc.querySelector("#status").textContent, "Restored One.");
+});
