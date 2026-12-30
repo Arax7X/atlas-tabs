@@ -12,6 +12,12 @@
     return tab.url || tab.pendingUrl;
   }
 
+  // Open pages a workspace cannot hold, such as files and browser settings. An
+  // empty new tab has nothing to lose, so it does not count.
+  function unsavableCount(tabs) {
+    return (tabs ?? []).map(address).filter((url) => url && !isRestorable(url) && !/^(about:(blank|newtab)|(chrome|edge|brave):\/\/(newtab|new-tab-page))\/?$/i.test(url)).length;
+  }
+
   // Builds a workspace from the window's tabs: keeps web pages only, drops duplicates.
   function createWorkspace(name, tabs, now = new Date()) {
     const cleanName = String(name ?? "").trim().slice(0, MAX_NAME);
@@ -90,7 +96,7 @@
     return extra;
   }
 
-  const api = { duplicateTabIds, exportWorkspaces, importWorkspaces, createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore, isRestorable, PLACEHOLDER_ICON, MAX_NAME };
+  const api = { unsavableCount, duplicateTabIds, exportWorkspaces, importWorkspaces, createWorkspace, addWorkspace, removeWorkspace, faviconSrc, tabsToRestore, isRestorable, PLACEHOLDER_ICON, MAX_NAME };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AtlasTabs = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

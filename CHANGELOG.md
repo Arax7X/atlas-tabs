@@ -1,5 +1,7 @@
 # Changelog
 
+- Saving says when some tabs, such as local files, were left out.
+
 - A long list of open tabs scrolls by itself instead of pushing saved workspaces out of view.
 
 - A deleted workspace can be brought back with Undo.

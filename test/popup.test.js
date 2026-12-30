@@ -208,3 +208,18 @@ test("a long tab list scrolls on its own", () => {
   const css = fs.readFileSync(path.join(SRC, "popup.css"), "utf8");
   assert.match(css, /\.tab-list \{[^}]*max-height: \d+px;[^}]*overflow-y: auto;/);
 });
+
+test("saving says which tabs were left out, but does not count an empty new tab", async () => {
+  const tabs = [
+    { id: 1, title: "Docs", url: "https://example.com/" },
+    { id: 2, title: "Notes", url: "file:///home/notes.pdf" },
+    { id: 3, title: "New Tab", url: "chrome://newtab/" },
+  ];
+  const win = await openPopup(fakeChrome(tabs));
+  const doc = win.document;
+  doc.querySelector("#workspace-name").value = "Work";
+  doc.querySelector("#workspace-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
+  await settle();
+  await settle();
+  assert.equal(doc.querySelector("#status").textContent, "Saved 1 tab as Work. 1 tab is not a web page and was left out.");
+});

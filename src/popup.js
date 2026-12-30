@@ -133,7 +133,9 @@ form.addEventListener("submit", async (event) => {
     const verb = after.length === before.length ? "Updated" : "Saved";
     await chrome.storage.local.set({ workspaces: after });
     nameInput.value = "";
-    showStatus(`${verb} ${workspace.tabs.length} tab${workspace.tabs.length === 1 ? "" : "s"} as ${workspace.name}.`);
+    const left = globalThis.AtlasTabs.unsavableCount(tabs);
+    const warning = left ? ` ${left} tab${left === 1 ? " is not a web page and was" : "s are not web pages and were"} left out.` : "";
+    showStatus(`${verb} ${workspace.tabs.length} tab${workspace.tabs.length === 1 ? "" : "s"} as ${workspace.name}.${warning}`);
     await renderWorkspaces();
   } catch (error) {
     showStatus(error.message);
