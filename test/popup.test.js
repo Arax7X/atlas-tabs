@@ -11,7 +11,7 @@ const SRC = path.join(__dirname, "..", "src");
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 function fakeChrome(tabs, stored = {}) {
-  const calls = { update: [], remove: [], create: [] };
+  const calls = { update: [], remove: [], create: [], window: [] };
   let store = structuredClone(stored);
   let openTabs = structuredClone(tabs);
   return {
@@ -23,6 +23,10 @@ function fakeChrome(tabs, stored = {}) {
         update: async (id, props) => calls.update.push([id, plain(props)]),
         remove: async (id) => { calls.remove.push(id); openTabs = openTabs.filter((t) => t.id !== id); },
         create: async (props) => calls.create.push(plain(props)),
+      },
+      windows: {
+        create: async (props) => { calls.window.push(plain(props)); return { id: 7, tabs: [{ id: 70 }] }; },
+        update: async (id, props) => calls.window.push([id, plain(props)]),
       },
       storage: {
         local: {
@@ -239,4 +243,16 @@ test("saving over a workspace can be undone", async () => {
   assert.deepEqual(chrome.store.workspaces.find((w) => w.name === "Work"), old);
   assert.equal(chrome.store.workspaces.length, 2);
   assert.match(doc.querySelector("#status").textContent, /Restored the earlier Work/);
+});
+
+test("a workspace can be opened in a new window of its own", async () => {
+  const tabs = [{ url: "https://mail.test", pinned: true }, { url: "https://b.test" }];
+  const chrome = fakeChrome([], { workspaces: [{ name: "Day", tabs }] });
+  const doc = (await openPopup(chrome)).document;
+  doc.querySelector('[aria-label="Open workspace Day in a new window"]').click();
+  await settle(); await settle();
+  assert.deepEqual(chrome.calls.window, [{ url: "https://mail.test", focused: false }, [7, { focused: true }]]);
+  assert.deepEqual(chrome.calls.update, [[70, { pinned: true }]]);
+  assert.deepEqual(chrome.calls.create, [{ url: "https://b.test", active: false, windowId: 7 }]);
+  assert.match(doc.querySelector("#status").textContent, /Opened 2 tabs from Day/);
 });

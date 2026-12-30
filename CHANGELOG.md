@@ -1,5 +1,7 @@
 # Changelog
 
+- A workspace can be opened in a new window of its own.
+
 - Saving over an existing workspace can be undone.
 
 - Saving says when some tabs, such as local files, were left out.

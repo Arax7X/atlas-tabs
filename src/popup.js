@@ -84,21 +84,10 @@ async function renderWorkspaces() {
       remove,
       open,
     ]);
-    open.addEventListener("click", async () => {
-      const urls = tabsToRestore(workspace);
-      const pinned = new Set(workspace.tabs.filter((t) => t.pinned === true).map((t) => t.url));
-      let opened = 0;
-      for (const url of urls) {
-        try {
-          await chrome.tabs.create({ url, active: false, ...(pinned.has(url) && { pinned: true }) });
-          opened += 1;
-        } catch {
-          // The browser refuses some addresses, such as "http://"; the rest still open.
-        }
-      }
-      const some = opened < urls.length ? `${opened} of ${urls.length}` : String(opened);
-      showStatus(`Opened ${some} tab${urls.length === 1 ? "" : "s"} from ${workspace.name}.`);
-    });
+    open.addEventListener("click", () => openWorkspace(workspace, false));
+    const apart = el("button", { className: "window-workspace", textContent: "Window", title: "Open in a new window", attrs: { "aria-label": `Open workspace ${workspace.name} in a new window` } });
+    apart.addEventListener("click", () => openWorkspace(workspace, true));
+    item.append(apart);
     remove.addEventListener("click", async (event) => {
       event.stopPropagation();
       await chrome.storage.local.set({ workspaces: removeWorkspace(await getSavedWorkspaces(), index) });
@@ -108,6 +97,31 @@ async function renderWorkspaces() {
     });
     workspaces.append(item);
   });
+}
+
+async function openWorkspace(workspace, newWindow) {
+  const urls = tabsToRestore(workspace);
+  const pinned = new Set(workspace.tabs.filter((t) => t.pinned === true).map((t) => t.url));
+  let windowId;
+  let opened = 0;
+  for (const url of urls) {
+    try {
+      if (newWindow && windowId === undefined) {
+        // Focusing the new window closes this popup, so that waits until every tab is open.
+        const created = await chrome.windows.create({ url, focused: false });
+        windowId = created.id;
+        if (pinned.has(url)) await chrome.tabs.update(created.tabs[0].id, { pinned: true });
+      } else {
+        await chrome.tabs.create({ url, active: false, ...(windowId !== undefined && { windowId }), ...(pinned.has(url) && { pinned: true }) });
+      }
+      opened += 1;
+    } catch {
+      // The browser refuses some addresses, such as "http://"; the rest still open.
+    }
+  }
+  const some = opened < urls.length ? `${opened} of ${urls.length}` : String(opened);
+  showStatus(`Opened ${some} tab${urls.length === 1 ? "" : "s"} from ${workspace.name}.`);
+  if (windowId !== undefined) await chrome.windows.update(windowId, { focused: true });
 }
 
 // One click deletes a workspace, so offer it back until the next message.
