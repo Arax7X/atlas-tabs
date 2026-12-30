@@ -1,5 +1,7 @@
 # Changelog
 
+- A long list of open tabs scrolls by itself instead of pushing saved workspaces out of view.
+
 - A deleted workspace can be brought back with Undo.
 
 - Close duplicates also finds copies that are still loading.

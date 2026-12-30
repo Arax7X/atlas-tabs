@@ -202,3 +202,9 @@ test("a deleted workspace can be brought back in its old place", async () => {
   assert.deepEqual(chrome.store.workspaces, saved.workspaces);
   assert.equal(doc.querySelector("#status").textContent, "Restored One.");
 });
+
+test("a long tab list scrolls on its own", () => {
+  // jsdom does no layout, so this checks that the rule is still there.
+  const css = fs.readFileSync(path.join(SRC, "popup.css"), "utf8");
+  assert.match(css, /\.tab-list \{[^}]*max-height: \d+px;[^}]*overflow-y: auto;/);
+});
