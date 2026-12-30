@@ -221,5 +221,22 @@ test("saving says which tabs were left out, but does not count an empty new tab"
   doc.querySelector("#workspace-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
   await settle();
   await settle();
-  assert.equal(doc.querySelector("#status").textContent, "Saved 1 tab as Work. 1 tab is not a web page and was left out.");
+  assert.equal(doc.querySelector("#status").textContent.trim(), "Saved 1 tab as Work. 1 tab is not a web page and was left out.");
+});
+
+test("saving over a workspace can be undone", async () => {
+  const old = { name: "Work", tabs: [{ title: "Old", url: "https://old.test/" }] };
+  const other = { name: "Home", tabs: [] };
+  const chrome = fakeChrome(TABS, { workspaces: [old, other] });
+  const win = await openPopup(chrome);
+  const doc = win.document;
+  doc.querySelector("#workspace-name").value = "work";
+  doc.querySelector("#workspace-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
+  await settle(); await settle();
+  assert.match(doc.querySelector("#status").textContent, /Updated 1 tab as work/);
+  doc.querySelector('[aria-label="Undo updating work"]').click();
+  await settle(); await settle();
+  assert.deepEqual(chrome.store.workspaces.find((w) => w.name === "Work"), old);
+  assert.equal(chrome.store.workspaces.length, 2);
+  assert.match(doc.querySelector("#status").textContent, /Restored the earlier Work/);
 });

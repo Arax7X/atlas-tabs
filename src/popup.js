@@ -112,12 +112,19 @@ async function renderWorkspaces() {
 
 // One click deletes a workspace, so offer it back until the next message.
 function offerUndo(workspace, index) {
-  const undo = el("button", { type: "button", className: "undo", textContent: "Undo", attrs: { "aria-label": `Undo deleting ${workspace.name}` } });
-  undo.addEventListener("click", async () => {
+  addUndo(`Undo deleting ${workspace.name}`, async () => {
     const saved = await getSavedWorkspaces();
     saved.splice(index, 0, workspace);
+    return { saved, message: `Restored ${workspace.name}.` };
+  });
+}
+
+function addUndo(label, restore) {
+  const undo = el("button", { type: "button", className: "undo", textContent: "Undo", attrs: { "aria-label": label } });
+  undo.addEventListener("click", async () => {
+    const { saved, message } = await restore();
     await chrome.storage.local.set({ workspaces: saved });
-    showStatus(`Restored ${workspace.name}.`);
+    showStatus(message);
     await renderWorkspaces();
   });
   status.append(undo);
@@ -135,7 +142,15 @@ form.addEventListener("submit", async (event) => {
     nameInput.value = "";
     const left = globalThis.AtlasTabs.unsavableCount(tabs);
     const warning = left ? ` ${left} tab${left === 1 ? " is not a web page and was" : "s are not web pages and were"} left out.` : "";
-    showStatus(`${verb} ${workspace.tabs.length} tab${workspace.tabs.length === 1 ? "" : "s"} as ${workspace.name}.${warning}`);
+    showStatus(`${verb} ${workspace.tabs.length} tab${workspace.tabs.length === 1 ? "" : "s"} as ${workspace.name}.${warning} `);
+    // Saving under a name in use replaces its tabs, which may not have been meant.
+    const old = before.find((w) => String(w.name).toLowerCase() === workspace.name.toLowerCase());
+    if (old) {
+      addUndo(`Undo updating ${workspace.name}`, async () => ({
+        saved: (await getSavedWorkspaces()).map((w) => (String(w.name).toLowerCase() === workspace.name.toLowerCase() ? old : w)),
+        message: `Restored the earlier ${old.name}.`,
+      }));
+    }
     await renderWorkspaces();
   } catch (error) {
     showStatus(error.message);
