@@ -38,4 +38,4 @@ Chrome extension APIs and storage are browser-provided. Workspace data stays in 
 
 ## Export and import
 
-Export saves your workspaces to `atlas-tabs.json`. Import adds them on another computer; a workspace with the same name is replaced.
+Export saves your workspaces to `atlas-tabs.json`. Import adds them on another computer; a workspace with the same name is replaced, and **Undo** brings the earlier ones back.

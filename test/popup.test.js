@@ -256,3 +256,20 @@ test("a workspace can be opened in a new window of its own", async () => {
   assert.deepEqual(chrome.calls.create, [{ url: "https://b.test", active: false, windowId: 7 }]);
   assert.match(doc.querySelector("#status").textContent, /Opened 2 tabs from Day/);
 });
+
+test("an import that replaces a workspace can be undone", async () => {
+  const mine = { name: "Work", tabs: [{ title: "Mine", url: "https://example.com/mine" }] };
+  const chrome = fakeChrome(TABS, { workspaces: [mine] });
+  const win = await openPopup(chrome);
+  const input = win.document.querySelector("#import");
+  const text = JSON.stringify({ atlasTabs: 1, workspaces: [{ name: "work", tabs: [{ url: "https://example.com/theirs" }] }] });
+  Object.defineProperty(input, "files", { value: [{ text: async () => text }] });
+  input.dispatchEvent(new win.Event("change"));
+  await settle();
+  await settle();
+  assert.match(win.document.querySelector("#status").textContent, /replacing 1 of yours/);
+  win.document.querySelector("#status .undo").click();
+  await settle();
+  await settle();
+  assert.deepEqual(plain(chrome.store.workspaces), [mine]);
+});

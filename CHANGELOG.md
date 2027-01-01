@@ -1,5 +1,7 @@
 # Changelog
 
+- An import that replaces workspaces says so and can be undone.
+
 - A workspace can be opened in a new window of its own.
 
 - Saving over an existing workspace can be undone.

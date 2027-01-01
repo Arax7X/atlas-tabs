@@ -202,9 +202,14 @@ document.querySelector("#import").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
   try {
-    const result = globalThis.AtlasTabs.importWorkspaces(await getSavedWorkspaces(), await file.text());
+    const text = await file.text();
+    const before = await getSavedWorkspaces();
+    const result = globalThis.AtlasTabs.importWorkspaces(before, text);
     await chrome.storage.local.set({ workspaces: result.workspaces });
-    showStatus(`Imported ${result.count} workspace${result.count === 1 ? "" : "s"}.`);
+    // A workspace of the same name is replaced, which may not have been meant.
+    const replaced = before.filter((w) => !result.workspaces.includes(w)).length;
+    showStatus(`Imported ${result.count} workspace${result.count === 1 ? "" : "s"}${replaced ? `, replacing ${replaced} of yours` : ""}. `);
+    if (replaced) addUndo("Undo import", async () => ({ saved: before, message: "Restored your workspaces from before the import." }));
     await renderWorkspaces();
   } catch (error) {
     showStatus(error.message);
