@@ -273,3 +273,24 @@ test("an import that replaces a workspace can be undone", async () => {
   await settle();
   assert.deepEqual(plain(chrome.store.workspaces), [mine]);
 });
+
+test("the keyboard stays in the list after closing a tab or deleting a workspace", async () => {
+  const chrome = fakeChrome(TABS, { workspaces: [{ name: "Work", tabs: [{ url: "https://example.com" }] }] });
+  const doc = (await openPopup(chrome)).document;
+  const closeFirst = doc.querySelector("#open-tabs .tab button");
+  closeFirst.focus();
+  closeFirst.click();
+  await settle();
+  await settle();
+  assert.equal(doc.activeElement, doc.querySelector("#open-tabs .tab button"));
+  const remove = doc.querySelector(".delete-workspace");
+  remove.focus();
+  remove.click();
+  await settle();
+  await settle();
+  assert.equal(doc.activeElement, doc.querySelector("#status .undo"));
+  doc.activeElement.click();
+  await settle();
+  await settle();
+  assert.equal(doc.activeElement, doc.querySelector("#workspace-name"));
+});

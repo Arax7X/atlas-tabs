@@ -55,9 +55,15 @@ async function renderTabs() {
         activate();
       }
     });
-    close.addEventListener("click", (event) => {
+    close.addEventListener("click", async (event) => {
       event.stopPropagation();
-      chrome.tabs.remove(tab.id).then(renderTabs);
+      const buttons = () => [...openTabs.querySelectorAll(".tab:not([hidden]) button")];
+      const at = buttons().indexOf(close);
+      await chrome.tabs.remove(tab.id);
+      await renderTabs();
+      // The list is drawn again, so hand the keyboard to the row that moved up.
+      const rest = buttons();
+      (rest[Math.min(at, rest.length - 1)] ?? filterInput).focus();
     });
     openTabs.append(item);
   }
@@ -94,6 +100,8 @@ async function renderWorkspaces() {
       showStatus(`Deleted ${workspace.name}. `);
       offerUndo(workspace, index);
       await renderWorkspaces();
+      // The focused button went with the workspace; Undo is the natural next stop.
+      status.querySelector(".undo").focus();
     });
     workspaces.append(item);
   });
@@ -140,6 +148,7 @@ function addUndo(label, restore) {
     await chrome.storage.local.set({ workspaces: saved });
     showStatus(message);
     await renderWorkspaces();
+    nameInput.focus();
   });
   status.append(undo);
 }

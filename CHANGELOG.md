@@ -1,5 +1,7 @@
 # Changelog
 
+- Closing a tab or deleting a workspace with the keyboard no longer loses your place.
+
 - An import that replaces workspaces says so and can be undone.
 
 - A workspace can be opened in a new window of its own.
